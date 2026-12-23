@@ -146,7 +146,9 @@ def decide_export(*, request_id, actor: User, approve: bool, reason: str = "", i
 @transaction.atomic
 def download_export(*, request_id, actor: User, ip=None) -> tuple[bytes, int]:
     item = (
-        ExportRequest.objects.select_for_update()
+        # Lock only the export row: decided_by can be empty, so select_related makes an outer
+        # join, and PostgreSQL refuses FOR UPDATE on its nullable side.
+        ExportRequest.objects.select_for_update(of=("self",))
         .select_related("decided_by")
         .in_org(actor.organization_id)
         .get(pk=request_id)
