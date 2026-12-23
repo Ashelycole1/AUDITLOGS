@@ -162,11 +162,7 @@ def request_reassignment(
     and the current auditor keeps it meanwhile (owner, 2026-10-22)."""
     # Lock only the query row: PostgreSQL refuses FOR UPDATE on the nullable side of the
     # outer join that select_related makes for a query with no auditor yet.
-    query = (
-        Query.objects.select_for_update(of=("self",))
-        .select_related("current_assignee")
-        .get(pk=query.pk)
-    )
+    query = Query.objects.select_for_update(of=("self",)).select_related("current_assignee").get(pk=query.pk)
     _check_assignee(actor, assignee)
     if not query.current_assignee_id:
         raise WorkflowError("This query has no auditor yet. Assign it instead.")
